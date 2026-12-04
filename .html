@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rollbound</title>
+  <style>
+    :root {
+      --ink: #171b23;
+      --paper: #f4f0e7;
+      --panel: #fffdf8;
+      --orange: #ef6a32;
+      --gold: #d89b35;
+      --blue: #3d66b8;
+      --muted: #777368;
+      --line: #d9d3c6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(239, 106, 50, .09), transparent 25rem),
+        linear-gradient(135deg, #eee9dc 0%, #f9f7f0 55%, #e9e5d8 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+    }
+
+    aside {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px 20px;
+      border-right: 1px solid var(--line);
+      background: rgba(255, 253, 248, .72);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 8px 34px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+
+    .brand-mark {
+      width: 31px;
+      height: 31px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--orange);
+      color: white;
+      font-family: Inter, sans-serif;
+      font-size: 14px;
+      transform: rotate(-8deg);
+    }
+
+    nav { display: grid; gap: 6px; }
+
+    .nav-button {
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 9px;
+      color: #65665f;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-button.active {
+      color: var(--ink);
+      background: #ebe6d8;
+      font-weight: 750;
+    }
+
+    .nav-icon {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .side-bottom {
+      margin-top: auto;
+      display: grid;
+      gap: 10px;
+      padding-top: 20px;
+    }
+
+    .resource {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255,255,255,.55);
+      font-size: 13px;
+    }
+
+    .resource strong { font-size: 15px; }
+
+    main {
+      min-width: 0;
+      padding: 31px clamp(22px, 4vw, 58px) 44px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1;
+      letter-spacing: -1.5px;
+    }
+
+    .top-actions { display: flex; gap: 8px; }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--panel);
+      cursor: pointer;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) 300px;
+      gap: 18px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 253, 248, .88);
+      box-shadow: 0 12px 35px rgba(69, 61, 44, .06);
+    }
+
+    .roll-card {
+      min-height: 540px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      padding: 32px;
+    }
+
+    .roll-card::before {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border: 1px solid rgba(216, 155, 53, .12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 48px rgba(216, 155, 53, .025), 0 0 0 96px rgba(216, 155, 53, .018);
+    }
+
+    .rarity-kicker {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .result-name {
+      position: relative;
+      z-index: 2;
+      min-height: 58px;
+      margin: 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 6vw, 68px);
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .orb-wrap {
+      position: relative;
+      z-index: 2;
+      width: 190px;
+      height: 190px;
+      display: grid;
+      place-items: center;
+      margin: 26px 0 24px;
+    }
+
+    .orb {
+      width: 136px;
+      height: 136px;
+      display: grid;
+      place-items: center;
+      border: 7px solid rgba(255,255,255,.78);
+      border-radius: 50%;
+      color: white;
+      background: linear-gradient(145deg, #c1c2bb, #85887f);
+      box-shadow: 0 20px 35px rgba(51, 52, 47, .19), inset 0 8px 14px rgba(255,255,255,.28);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 42px;
+      font-weight: 800;
+      transition: transform .16s ease, background .3s ease;
+    }
+
+    .orb-wrap::before,
+    .orb-wrap::after {
+      content: "";
+      position: absolute;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+    }
+
+    .orb-wrap::before { width: 180px; height: 180px; }
+    .orb-wrap::after { width: 154px; height: 154px; border-style: dashed; }
+
+    .roll-card.rolling .orb { animation: roll .42s ease-in-out infinite alternate; }
+    .roll-card.rolling .orb-wrap::after { animation: spin .55s linear infinite; }
+    .roll-card.reveal .orb { animation: reveal .5s cubic-bezier(.2,.9,.2,1); }
+
+    @keyframes roll { to { transform: translateY(-12px) rotate(12deg) scale(.94); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes reveal { 0% { transform: scale(.3) rotate(-20deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1); } }
+
+    .roll-button {
+      position: relative;
+      z-index: 3;
+      width: min(280px, 80%);
+      height: 56px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: var(--ink);
+      box-shadow: 0 8px 18px rgba(23, 27, 35, .16);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease;
+    }
+
+    .roll-button:hover { background: #2b303a; transform: translateY(-2px); }
+    .roll-button:active { transform: translateY(1px); }
+    .roll-button:disabled { opacity: .55; cursor: wait; transform: none; }
+
+    .odds {
+      position: relative;
+      z-index: 2;
+      width: min(280px, 80%);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 12px;
+    }
+
+    .odd {
+      height: 5px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #e4dfd2;
+    }
+
+    .odd i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--tier-color);
+    }
+
+    .side-column { display: grid; gap: 18px; align-content: start; }
+
+    .panel { padding: 20px; }
+
+    .panel h2 {
+      margin: 0 0 16px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat {
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      border: 1px solid #e5e0d4;
+      border-radius: 9px;
+      background: #fbfaf5;
+    }
+
+    .stat span { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .stat strong { font-family: Georgia, "Times New Roman", serif; font-size: 23px; }
+
+    .pity-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .progress {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #e8e3d7;
+    }
+
+    .progress i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--orange), var(--gold));
+      transition: width .3s ease;
+    }
+
+    .collection { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+
+    .gem {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid #ddd7c9;
+      border-radius: 8px;
+      color: #aaa79d;
+      background: #efede5;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .gem.unlocked {
+      border-color: transparent;
+      color: white;
+      background: var(--gem);
+      box-shadow: 0 5px 12px rgba(58,53,42,.12);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .collection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .collection-item {
+      min-height: 160px;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,253,248,.88);
+    }
+
+    .collection-item .mini-orb {
+      width: 74px;
+      height: 74px;
+      display: grid;
+      place-items: center;
+      border: 5px solid rgba(255,255,255,.75);
+      border-radius: 50%;
+      color: white;
+      background: var(--gem);
+      font-family: Georgia, serif;
+      font-size: 22px;
+    }
+
+    .collection-item small { color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .collection-item.locked { filter: grayscale(1); opacity: .38; }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 76px minmax(0, 1fr); }
+      aside { padding: 22px 12px 14px; }
+      .brand { margin-inline: auto; }
+      .brand span:last-child, .nav-button span:last-child, .side-bottom { display: none; }
+      .nav-button { justify-content: center; padding: 0; }
+      .game-grid { grid-template-columns: 1fr; }
+      .side-column { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .shell { display: block; }
+      aside {
+        position: fixed;
+        z-index: 20;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 68px;
+        display: block;
+        padding: 8px 12px;
+        border-top: 1px solid var(--line);
+        border-right: 0;
+      }
+      .brand { display: none; }
+      nav { grid-template-columns: repeat(3, 1fr); }
+      .nav-button { height: 52px; }
+      main { padding: 22px 14px 88px; }
+      .topbar { margin-bottom: 18px; }
+      h1 { font-size: 34px; }
+      .roll-card { min-height: 480px; padding: 24px 12px; }
+      .side-column { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="brand-mark">R</span><span>Rollbound</span></div>
+      <nav>
+        <button class="nav-button active" data-view="game"><span class="nav-icon">◈</span><span>Roll</span></button>
+        <button class="nav-button" data-view="collection"><span class="nav-icon">◇</span><span>Collection</span></button>
+        <button class="nav-button" data-view="stats"><span class="nav-icon">↗</span><span>Statistics</span></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="resource"><span>Gems</span><strong id="gemCount">0</strong></div>
+        <div class="resource"><span>Best</span><strong id="bestTierSide">—</strong></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <h1 id="pageTitle">Roll</h1>
+        <div class="top-actions">
+          <button class="icon-button" id="soundButton" title="Toggle sound">♪</button>
+          <button class="icon-button" id="resetButton" title="Reset progress">↻</button>
+        </div>
+      </div>
+
+      <section class="view active" id="gameView">
+        <div class="game-grid">
+          <div class="card roll-card" id="rollCard">
+            <div class="rarity-kicker" id="rarityKicker">Waiting for a roll</div>
+            <h2 class="result-name" id="resultName">Ready?</h2>
+            <div class="orb-wrap"><div class="orb" id="orb">?</div></div>
+            <button class="roll-button" id="rollButton">ROLL AGAIN</button>
+            <div class="odds" aria-label="Rarity odds">
+              <div class="odd" title="Common"><i style="--tier-color:#9da18e"></i></div>
+              <div class="odd" title="Rare"><i style="--tier-color:#4d78bc"></i></div>
+              <div class="odd" title="Epic"><i style="--tier-color:#8a63b5"></i></div>
+              <div class="odd" title="Legendary"><i style="--tier-color:#dfa23d"></i></div>
+            </div>
+          </div>
+
+          <div class="side-column">
+            <div class="card panel">
+              <h2>Run stats</h2>
+              <div class="stats">
+                <div class="stat"><span>Rolls</span><strong id="rollCount">0</strong></div>
+                <div class="stat"><span>Dupes</span><strong id="dupeCount">0</strong></div>
+                <div class="stat"><span>Best</span><strong id="bestTier">—</strong></div>
+                <div class="stat"><span>Streak</span><strong id="streak">0</strong></div>
+              </div>
+            </div>
+
+            <div class="card panel">
+              <h2>Legendary pity</h2>
+              <div class="pity-row"><span><strong id="pityCount">0</strong> / 50 rolls</span><span id="pityPercent">0%</span></div>
+              <div class="progress"><i id="pityProgress"></i></div>
+            </div>
+
+            <div class="card panel">
+              <h2>Recent finds</h2>
+              <div class="collection" id="recentCollection"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="collectionView">
+        <div class="card panel">
+          <div class="collection-grid" id="collectionGrid"></div>
+        </div>
+      </section>
+
+      <section class="view" id="statsView">
+        <div class="game-grid">
+          <div class="card panel">
+            <h2>Lifetime overview</h2>
+            <div class="stats" id="lifetimeStats"></div>
+          </div>
+          <div class="card panel">
+            <h2>Rarity totals</h2>
+            <div class="stats" id="rarityTotals"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const items = [
+      { name: "Stone", tier: "Common", chance: 58, color: "#8f9487", symbol: "S" },
+      { name: "Leaf", tier: "Common", chance: 22, color: "#6e9a68", symbol: "L" },
+      { name: "Ember", tier: "Rare", chance: 10, color: "#c66f43", symbol: "E" },
+      { name: "Frost", tier: "Rare", chance: 5, color: "#5d91aa", symbol: "F" },
+      { name: "Void", tier: "Epic", chance: 3, color: "#72559a", symbol: "V" },
+      { name: "Solar", tier: "Epic", chance: 1.5, color: "#d49a3f", symbol: "O" },
+      { name: "Celestial", tier: "Legendary", chance: .4, color: "#d6a83a", symbol: "C" },
+      { name: "Divine", tier: "Legendary", chance: .1, color: "#e6d070", symbol: "D" }
+    ];
+
+    const tierOrder = { Common: 1, Rare: 2, Epic: 3, Legendary: 4 };
+    const $ = (id) => document.getElementById(id);
+    const saved = JSON.parse(localStorage.getItem("rollbound-save") || "{}");
+    const state = {
+      rolls: saved.rolls || 0,
+      dupes: saved.dupes || 0,
+      streak: saved.streak || 0,
+      pity: saved.pity || 0,
+      gems: saved.gems || 0,
+      unlocked: saved.unlocked || [],
+      recent: saved.recent || [],
+      totals: saved.totals || { Common: 0, Rare: 0, Epic: 0, Legendary: 0 },
+      best: saved.best || null,
+      sound: saved.sound !== false
+    };
+
+    function save() {
+      localStorage.setItem("rollbound-save", JSON.stringify(state));
+    }
+
+    function rollItem() {
+      if (state.pity >= 49) {
+        const guaranteed = items.filter(i => i.tier === "Legendary");
+        return guaranteed[Math.random() < .8 ? 6 : 7];
+      }
+      const roll = Math.random() * 100;
+      let cursor = 0;
+      for (const item of items) {
+        cursor += item.chance;
+        if (roll < cursor) return item;
+      }
+      return items[0];
+    }
+
+    function playTone(tier) {
+      if (!state.sound) return;
+      const context = playTone.context || (playTone.context = new (window.AudioContext || window.webkitAudioContext)());
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = tier === "Legendary" ? "triangle" : "sine";
+      oscillator.frequency.value = { Common: 180, Rare: 260, Epic: 390, Legendary: 620 }[tier];
+      gain.gain.setValueAtTime(.08, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .35);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + .35);
+    }
+
+    function updateUI() {
+      $("rollCount").textContent = state.rolls.toLocaleString();
+      $("dupeCount").textContent = state.dupes.toLocaleString();
+      $("gemCount").textContent = state.gems.toLocaleString();
+      $("streak").textContent = state.streak;
+      $("bestTier").textContent = state.best || "—";
+      $("bestTierSide").textContent = state.best || "—";
+      $("pityCount").textContent = state.pity;
+      $("pityPercent").textContent = `${Math.round(state.pity / 50 * 100)}%`;
+      $("pityProgress").style.width = `${Math.min(state.pity / 50 * 100, 100)}%`;
+      $("soundButton").textContent = state.sound ? "♪" : "×";
+      renderRecent();
+      renderCollection();
+      renderStats();
+    }
+
+    function renderRecent() {
+      const container = $("recentCollection");
+      container.innerHTML = "";
+      const recents = state.recent.slice(-5).reverse();
+      while (recents.length < 5) recents.push(null);
+      for (const item of recents) {
+        const gem = document.createElement("div");
+        gem.className = "gem" + (item ? " unlocked" : "");
+        gem.textContent = item ? item.symbol : "?";
+        if (item) gem.style.setProperty("--gem", item.color);
+        container.appendChild(gem);
+      }
+    }
+
+    function renderCollection() {
+      const container = $("collectionGrid");
+      container.innerHTML = "";
+      for (const item of items) {
+        const unlocked = state.unlocked.includes(item.name);
+        const entry = document.createElement("div");
+        entry.className = "collection-item" + (unlocked ? "" : " locked");
+        entry.innerHTML = `<div class="mini-orb" style="--gem:${item.color}">${unlocked ? item.symbol : "?"}</div><strong>${unlocked ? item.name : "Unknown"}</strong><small>${item.tier}</small>`;
+        container.appendChild(entry);
+      }
+    }
+
+    function renderStats() {
+      $("lifetimeStats").innerHTML = `
+        <div class="stat"><span>Total rolls</span><strong>${state.rolls}</strong></div>
+        <div class="stat"><span>Duplicates</span><strong>${state.dupes}</strong></div>
+        <div class="stat"><span>Unique finds</span><strong>${state.unlocked.length}</strong></div>
+        <div class="stat"><span>Gems earned</span><strong>${state.gems}</strong></div>`;
+      $("rarityTotals").innerHTML = Object.entries(state.totals).map(([tier, count]) =>
+        `<div class="stat"><span>${tier}</span><strong>${count}</strong></div>`
+      ).join("");
+    }
+
+    $("rollButton").addEventListener("click", () => {
+      const button = $("rollButton");
+      const card = $("rollCard");
+      if (button.disabled) return;
+      button.disabled = true;
+      card.classList.remove("reveal");
+      card.classList.add("rolling");
+      $("rarityKicker").textContent = "Rolling...";
+      $("resultName").textContent = "???";
+
+      let ticks = 0;
+      const shuffle = setInterval(() => {
+        const temp = items[Math.floor(Math.random() * items.length)];
+        $("orb").textContent = temp.symbol;
+        $("orb").style.background = `linear-gradient(145deg, ${temp.color}, #565952)`;
+        ticks++;
+        if (ticks > 8) clearInterval(shuffle);
+      }, 55);
+
+      setTimeout(() => {
+        clearInterval(shuffle);
+        const item = rollItem();
+        card.classList.remove("rolling");
+        card.classList.add("reveal");
+        $("orb").textContent = item.symbol;
+        $("orb").style.background = `linear-gradient(145deg, ${item.color}, #53554f)`;
+        $("rarityKicker").textContent = `${item.tier} find`;
+        $("resultName").textContent = item.name;
+
+        state.rolls++;
+        state.pity++;
+        state.totals[item.tier]++;
+        state.gems += item.tier === "Legendary" ? 50 : item.tier === "Epic" ? 12 : item.tier === "Rare" ? 4 : 1;
+        state.recent.push(item);
+        state.recent = state.recent.slice(-20);
+
+        if (state.unlocked.includes(item.name)) state.dupes++;
+        else state.unlocked.push(item.name);
+        if (item.tier === "Legendary") {
+          state.pity = 0;
+          state.streak = 0;
+        } else {
+          state.streak++;
+        }
+        if (!state.best || tierOrder[item.tier] > tierOrder[state.best]) state.best = item.tier;
+
+        playTone(item.tier);
+        save();
+        updateUI();
+        button.disabled = false;
+      }, 650);
+    });
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-button").forEach(b => b.classList.remove("active"));
+        button.classList.add("active");
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        $("" + button.dataset.view + "View").classList.add("active");
+        $("pageTitle").textContent = button.dataset.view === "game" ? "Roll" : button.dataset.view[0].toUpperCase() + button.dataset.view.slice(1);
+      });
+    });
+
+    $("soundButton").addEventListener("click", () => {
+      state.sound = !state.sound;
+      save();
+      updateUI();
+    });
+
+    $("resetButton").addEventListener("click", () => {
+      if (!confirm("Reset all Rollbound progress?")) return;
+      localStorage.removeItem("rollbound-save");
+      location.reload();
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
